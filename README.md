@@ -1,10 +1,10 @@
 # Transit Pulse
 
-Transit Pulse is a full-stack Bengaluru transit tracker built with React, FastAPI, MySQL, Socket.IO, and TensorFlow. It provides live bus tracking, route occupancy, login/register auth, profile handling, and a Bus Guru assistant for route questions.
+Transit Pulse is a full-stack Bengaluru transit tracker built with React, FastAPI, MySQL, Socket.IO, and TensorFlow. It provides live bus tracking, route occupancy insights, and a Bus Guru assistant for route questions.
 
 ## GitHub Description
 
-Full-stack Bengaluru transit tracker with live bus routes, occupancy updates, JWT auth, profile management, and an AI-powered Bus Guru assistant.
+Full-stack Bengaluru transit tracker with live bus routes, occupancy updates, and an AI-powered Bus Guru assistant.
 
 ## Complete Folder Structure
 
@@ -51,6 +51,8 @@ Transit Pulse/
 - MySQL database with SQLAlchemy models
 - Google Geocoding API integration for user location address lookup
 - TensorFlow + OpenCV crowd occupancy prediction API
+- Bus Guru backend prompt tuning for concise, plain-text, transit-focused answers
+- ETA calculation tuned for realistic values (next-stop ETA bounded to 20 minutes max)
 
 ### Main Backend Entry
 - `backend/app/main.py`
@@ -98,13 +100,14 @@ SOURCE backend/sql/seed.sql;
 
 ### Pages Implemented
 - Home (`/`)
-- Login/Register (`/login`)
-- Live Tracking (`/live-tracking`) protected by JWT
+- Live Tracking (`/live-tracking`)
 
 ### UI Requirements Covered
-- Top-right nav: Home, Live Tracking, Login
+- Top-right nav: Home, Live Tracking
 - Home page with gradient purple to pink, title/subtitle, BMTC tag, CTA buttons, and stats cards
 - Live tracking page with Google Map, bus status, stops, ETA, occupancy, route details, user location, and socket updates
+- Home page visitor counter fixed at bottom-right (increments per homepage visit in local storage)
+- Bus Guru trip responses include route path details (start to end with main stops) and direction-aware matching
 
 Run frontend:
 
@@ -153,15 +156,23 @@ Backend `.env`:
 - `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`
 - `GOOGLE_MAPS_API_KEY`
 - `SOCKET_IO_CORS_ORIGINS`
+- `LLM_API_KEY`
+- `LLM_BASE_URL`
+- `LLM_MODEL`
+- `LLM_TIMEOUT_SECONDS`
 
 Frontend `.env`:
 - `VITE_API_BASE_URL`
 - `VITE_SOCKET_URL`
 - `VITE_GOOGLE_MAPS_API_KEY`
+- `VITE_OPENROUTER_API_KEY`
+- `VITE_OPENROUTER_MODEL`
+- `VITE_OPENROUTER_BASE_URL`
 
 ## Notes
 
 - Live tracking updates are currently simulated every 5 seconds for prototype behavior.
+- Bus Guru prefers deterministic local transit logic first for route/ETA/crowd/status questions to reduce hallucinations.
 - Replace demo keys/secrets before production deployment.
 - Ensure MySQL server is running and database user has create/read/write permissions.
 
