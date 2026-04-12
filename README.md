@@ -12,7 +12,6 @@ Full-stack Bengaluru transit tracker with live bus routes, occupancy updates, an
 Transit Pulse/
   backend/
     app/
-      auth/
       db/
       ml/
       models/
@@ -45,8 +44,7 @@ Transit Pulse/
 ## Backend (FastAPI)
 
 ### Features Implemented
-- JWT authentication with register/login and bcrypt hashing
-- Protected APIs for live tracking, crowd data, and bus info
+- Public APIs for live tracking, crowd data, and bus info
 - Socket.IO integration for real-time bus updates
 - MySQL database with SQLAlchemy models
 - Google Geocoding API integration for user location address lookup
@@ -75,7 +73,6 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 - Seed data: `backend/sql/seed.sql`
 
 Required tables included:
-- Users (`users`)
 - Buses (`buses`)
 - Routes (`routes`)
 - Stops (`stops`)
@@ -126,11 +123,7 @@ npm run dev
 import axios from 'axios';
 
 const api = axios.create({ baseURL: 'http://localhost:8000' });
-const token = localStorage.getItem('transit_pulse_token');
-
-api.get('/api/live-tracking/1/live', {
-  headers: { Authorization: `Bearer ${token}` }
-}).then(({ data }) => {
+api.get('/api/live-tracking/1/live').then(({ data }) => {
   console.log(data);
 });
 ```
@@ -151,9 +144,6 @@ socket.on('bus_update', (payload) => {
 
 Backend `.env`:
 - `DATABASE_URL`
-- `JWT_SECRET_KEY`
-- `JWT_ALGORITHM`
-- `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`
 - `GOOGLE_MAPS_API_KEY`
 - `SOCKET_IO_CORS_ORIGINS`
 - `LLM_API_KEY`
@@ -178,10 +168,7 @@ Frontend `.env`:
 
 ## Safety Measures
 
-- JWT authentication protects private API routes.
-- Passwords are hashed with bcrypt before storing in the database.
 - Secrets and API keys should stay in `.env` files and never be committed to GitHub.
 - CORS is restricted to the frontend origins configured in the backend.
-- The frontend stores the auth token locally so the user session can survive refresh, but logout clears it.
 - Demo data and seeded routes are safe to keep public, but production data should be reviewed before publishing.
 - Remove any real database credentials, OpenRouter keys, or Google Maps keys before pushing the project.

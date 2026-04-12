@@ -1,19 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.auth.deps import get_current_user
 from app.db.database import get_db
 from app.models.bus import Bus
 from app.models.route import Route
 from app.models.stop import Stop
-from app.models.user import User
 
 
 router = APIRouter(prefix="/api/buses", tags=["buses"])
 
 
 @router.get("/search/{bus_number}")
-def search_bus(bus_number: str, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+def search_bus(bus_number: str, db: Session = Depends(get_db)):
     bus = db.query(Bus).filter(Bus.bus_number == bus_number).first()
     if not bus:
         raise HTTPException(status_code=404, detail="Bus not found")
@@ -27,7 +25,7 @@ def search_bus(bus_number: str, db: Session = Depends(get_db), _: User = Depends
 
 
 @router.get("/{bus_id}/current-stop")
-def current_stop(bus_id: int, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+def current_stop(bus_id: int, db: Session = Depends(get_db)):
     bus = db.query(Bus).filter(Bus.id == bus_id).first()
     if not bus:
         raise HTTPException(status_code=404, detail="Bus not found")
@@ -37,7 +35,7 @@ def current_stop(bus_id: int, db: Session = Depends(get_db), _: User = Depends(g
 
 
 @router.get("/{bus_id}/upcoming-stops")
-def upcoming_stops(bus_id: int, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+def upcoming_stops(bus_id: int, db: Session = Depends(get_db)):
     bus = db.query(Bus).filter(Bus.id == bus_id).first()
     if not bus:
         raise HTTPException(status_code=404, detail="Bus not found")

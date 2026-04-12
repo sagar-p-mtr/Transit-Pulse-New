@@ -9,29 +9,6 @@ export const apiClient = axios.create({
   baseURL: BASE_URL
 });
 
-apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('transit_pulse_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-export const authApi = {
-  register: async (userName, password) => {
-    const { data } = await apiClient.post('/api/auth/register', { user_name: userName, password });
-    return data;
-  },
-  login: async (userName, password) => {
-    const { data } = await apiClient.post('/api/auth/login', { user_name: userName, password });
-    return data;
-  },
-  me: async () => {
-    const { data } = await apiClient.get('/api/auth/me');
-    return data;
-  }
-};
-
 export const liveTrackingApi = {
   busLive: async (busId) => {
     const { data } = await apiClient.get(`/api/live-tracking/${busId}/live`);

@@ -6,8 +6,7 @@ from socketio import ASGIApp
 
 from app.config import get_settings
 from app.db.database import Base, SessionLocal, engine
-from app.models import bus, crowd_data, live_location, route, stop, user  # noqa: F401
-from app.routes.auth_routes import router as auth_router
+from app.models import bus, crowd_data, live_location, route, stop  # noqa: F401
 from app.routes.bus_routes import router as bus_router
 from app.routes.crowd_routes import router as crowd_router
 from app.routes.live_tracking_routes import router as live_tracking_router
@@ -44,7 +43,6 @@ def health():
     return {"status": "ok"}
 
 
-api.include_router(auth_router)
 api.include_router(live_tracking_router)
 api.include_router(crowd_router)
 api.include_router(bus_router)

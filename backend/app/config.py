@@ -5,9 +5,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     database_url: str
-    jwt_secret_key: str
-    jwt_algorithm: str = "HS256"
-    jwt_access_token_expire_minutes: int = 120
     google_maps_api_key: str = "replace_with_google_maps_api_key"
     socket_io_cors_origins: str = (
         "http://localhost:3001,http://127.0.0.1:3001,"
