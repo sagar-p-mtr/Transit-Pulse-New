@@ -870,3 +870,46 @@ body {
   transform: translateY(-1px);
   box-shadow: 0 8px 16px rgba(128, 100, 255, 0.35);
 }
+
+.visitor-counter {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  min-width: 120px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(10, 12, 24, 0.82);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.28);
+}
+
+.visitor-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(223, 244, 255, 0.9);
+}
+
+.visitor-value {
+  font-size: 1.1rem;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+@media (max-width: 900px) {
+  .visitor-counter {
+    right: 12px;
+    bottom: 12px;
+    min-width: 104px;
+    padding: 9px 12px;
+  }
+
+  .visitor-value {
+    font-size: 1rem;
+  }
+}

@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import math
 from sqlalchemy.orm import Session
 
 from app.models.bus import Bus
@@ -8,9 +9,34 @@ from app.models.route import Route
 from app.models.stop import Stop
 
 
-def _estimate_eta_minutes(bus_lat: float, bus_lng: float, stop_lat: float, stop_lng: float) -> int:
-    distance = abs(bus_lat - stop_lat) + abs(bus_lng - stop_lng)
-    return max(2, int(distance * 1900))
+def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    radius_km = 6371.0
+    d_lat = math.radians(lat2 - lat1)
+    d_lng = math.radians(lng2 - lng1)
+    a = (
+        math.sin(d_lat / 2) ** 2
+        + math.cos(math.radians(lat1))
+        * math.cos(math.radians(lat2))
+        * math.sin(d_lng / 2) ** 2
+    )
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    return radius_km * c
+
+
+def _estimate_eta_minutes(
+    bus_lat: float,
+    bus_lng: float,
+    stop_lat: float,
+    stop_lng: float,
+    *,
+    min_minutes: int,
+    max_minutes: int,
+) -> int:
+    # Use a conservative city-bus average speed and fixed buffer for traffic/signals.
+    distance_km = _haversine_km(bus_lat, bus_lng, stop_lat, stop_lng)
+    avg_speed_kmh = 18.0
+    raw_minutes = int((distance_km / avg_speed_kmh) * 60) + 2
+    return max(min_minutes, min(max_minutes, raw_minutes))
 
 
 def _get_route_stops(db: Session, route_id: int) -> list[Stop]:
@@ -50,10 +76,20 @@ def build_live_payload(db: Session, bus_id: int) -> dict | None:
     eta_destination = 25
     if len(stops) >= 2:
         eta_next = _estimate_eta_minutes(
-            location.latitude, location.longitude, stops[1].latitude, stops[1].longitude
+            location.latitude,
+            location.longitude,
+            stops[1].latitude,
+            stops[1].longitude,
+            min_minutes=3,
+            max_minutes=20,
         )
         eta_destination = _estimate_eta_minutes(
-            location.latitude, location.longitude, stops[-1].latitude, stops[-1].longitude
+            location.latitude,
+            location.longitude,
+            stops[-1].latitude,
+            stops[-1].longitude,
+            min_minutes=8,
+            max_minutes=60,
         )
 
     return {

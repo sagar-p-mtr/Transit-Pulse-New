@@ -62,11 +62,7 @@ function Navbar() {
               </div>
             )}
           </div>
-        ) : (
-          <Link className={location.pathname === '/login' ? 'nav-btn active' : 'nav-btn'} to="/login">
-            Login
-          </Link>
-        )}
+        ) : null}
       </nav>
     </header>
   );

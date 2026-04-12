@@ -30,6 +30,16 @@ function LiveTrackingPage() {
   const watchIdRef = useRef(null);
   const mapRef = useRef(null);
 
+  const normalizeGuruReply = (text) => {
+    return String(text || '')
+      .replace(/\*\*(.*?)\*\*/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/^\s*[-*]\s+/gm, '- ')
+      .replace(/^\s*\d+\.\s+/gm, (match) => match)
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  };
+
   const { isLoaded } = useJsApiLoader({
     googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ''
   });
@@ -478,7 +488,7 @@ function LiveTrackingPage() {
       let out = String(text || '').toLowerCase();
       const aliases = Object.keys(STOP_ALIASES).sort((a, b) => b.length - a.length);
       for (const key of aliases) {
-        out = out.replace(new RegExp(`\b${escapeRegex(key)}\b`, 'g'), STOP_ALIASES[key]);
+        out = out.replace(new RegExp(`\\b${escapeRegex(key)}\\b`, 'g'), STOP_ALIASES[key]);
       }
       return out;
     };
@@ -527,6 +537,37 @@ function LiveTrackingPage() {
         .filter(Boolean);
 
       return Array.from(new Set([card.currentStop, ...routeStops, ...viaStops].filter(Boolean)));
+    };
+
+    const orderedPathStops = (card) => {
+      const routeTitle = String(card?.routeName || '');
+      const parts = routeTitle.split(' to ').map((s) => s.trim()).filter(Boolean);
+      const start = parts[0] || String(card?.currentStop || '').trim();
+      const end = parts[parts.length - 1] || '';
+      const viaStops = String(card?.via || '')
+        .split('->')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .filter((s) => s.toLowerCase() !== 'main corridor' && s.toLowerCase() !== 'destination');
+
+      const merged = [start, ...viaStops, end].filter(Boolean);
+      const unique = [];
+      const seen = new Set();
+      for (const stop of merged) {
+        const key = clean(stop);
+        if (!seen.has(key)) {
+          seen.add(key);
+          unique.push(stop);
+        }
+      }
+      return unique;
+    };
+
+    const findStopIndexInPath = (card, stopName) => {
+      const pathStops = orderedPathStops(card);
+      const exactIndex = pathStops.findIndex((s) => clean(s) === clean(stopName));
+      if (exactIndex >= 0) return exactIndex;
+      return pathStops.findIndex((s) => contains(s, stopName) || contains(stopName, s));
     };
 
     const getRouteStops = (card) => collectStops(card).map((s) => s.trim()).filter(Boolean);
@@ -733,14 +774,78 @@ function LiveTrackingPage() {
 
     if (fromStopInput && toStopInput) {
       const routeByTrip = routeCards.find((card) => {
+        const fromTarget = fromStop || fromStopInput;
+        const toTarget = toStop || toStopInput;
         const text = `${card.routeName} ${card.via} ${card.currentStop}`;
-        return contains(text, fromStop || fromStopInput) && contains(text, toStop || toStopInput);
+        if (!(contains(text, fromTarget) && contains(text, toTarget))) {
+          return false;
+        }
+        const fromIndex = findStopIndexInPath(card, fromTarget);
+        const toIndex = findStopIndexInPath(card, toTarget);
+        return fromIndex >= 0 && toIndex >= 0 && fromIndex < toIndex;
       });
 
       const formatBusDetailsSimple = (bus, routeCode) => {
+        const parseRouteMainStops = (cardLike, fallbackCurrentStop) => {
+          const routeTitle = String(cardLike?.routeName || '');
+          const parts = routeTitle.split(' to ').map((s) => s.trim()).filter(Boolean);
+          const start = parts[0] || String(fallbackCurrentStop || 'Start').trim();
+          const end = parts[parts.length - 1] || 'Destination';
+
+          const viaStops = String(cardLike?.via || '')
+            .split('->')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .filter((s) => s.toLowerCase() !== 'main corridor' && s.toLowerCase() !== 'destination');
+
+          const merged = [start, ...viaStops, end].filter(Boolean);
+          const uniqueStops = [];
+          const seen = new Set();
+          for (const stop of merged) {
+            const key = stop.toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              uniqueStops.push(stop);
+            }
+          }
+
+          // Ensure at least 4 visible stops for readability when data is sparse.
+          if (uniqueStops.length < 4) {
+            const nextStop = String(cardLike?.nextStop || '').trim();
+            if (nextStop && !seen.has(nextStop.toLowerCase())) {
+              uniqueStops.splice(Math.max(1, uniqueStops.length - 1), 0, nextStop);
+              seen.add(nextStop.toLowerCase());
+            }
+          }
+
+          while (uniqueStops.length < 4) {
+            uniqueStops.splice(Math.max(1, uniqueStops.length - 1), 0, 'Intermediate Stop');
+          }
+
+          if (fromStop && toStop) {
+            const fromIndex = uniqueStops.findIndex((s) => clean(s) === clean(fromStop) || contains(s, fromStop));
+            const toIndex = uniqueStops.findIndex((s) => clean(s) === clean(toStop) || contains(s, toStop));
+            if (fromIndex >= 0 && toIndex >= 0 && fromIndex < toIndex) {
+              const directionalStops = uniqueStops.slice(fromIndex, toIndex + 1);
+              while (directionalStops.length < 4) {
+                directionalStops.splice(Math.max(1, directionalStops.length - 1), 0, 'Intermediate Stop');
+              }
+              return directionalStops.slice(0, 6).join(' -> ');
+            }
+          }
+
+          return uniqueStops.slice(0, 6).join(' -> ');
+        };
+
+        const routeCardForBus =
+          routeCards.find((card) => String(card.routeCode).toLowerCase() === String(routeCode || bus.route_code || '').toLowerCase()) ||
+          routeCards.find((card) => String(card.routeId) === String(bus.route_id));
+        const routePath = parseRouteMainStops(routeCardForBus, bus.current_stop);
+
         return [
           `Bus number: ${bus.bus_number || 'N/A'}`,
           `Route: ${routeCode || bus.route_code || 'N/A'}`,
+          `Path: ${routePath}`,
           `Current location: ${bus.current_stop || 'Unknown'}`,
           `Arrives in: ${bus.eta_next_stop_min || 'N/A'} min`,
           `Occupancy: ${Math.round(bus.occupancy_percent || 0)}%`,
@@ -1000,6 +1105,16 @@ function LiveTrackingPage() {
 
     let replyText = '';
     let llmErrorDetail = '';
+    const isTransitIntent = /\b(from\s+.+\s+to\s+.+|to\s+.+\s+from\s+.+|nearest|closest|eta|arrive|when|crowd|occupancy|status|delay|route|bus)\b/i.test(question);
+
+    // For transit-intent questions, trust deterministic logic first to avoid LLM hallucinations.
+    if (isTransitIntent) {
+      replyText = buildGuruReply(question);
+      if (replyText && /could not (fully )?understand|could not match/i.test(replyText)) {
+        replyText += '\n\nNote: Current answer is based on active live-feed routes only, not full city-wide BMTC inventory.';
+      }
+    }
+
     const candidateRoutes = getGuruRouteCandidates(question).map((card) => ({
       routeCode: card.routeCode,
       routeName: card.routeName,
@@ -1010,16 +1125,18 @@ function LiveTrackingPage() {
       occupancy: card.occupancy,
       status: card.status
     }));
-    try {
-      const llm = await liveTrackingApi.guruAsk(
-        question,
-        candidateRoutes,
-        userAddress || 'Unknown'
-      );
-      replyText = llm?.answer || '';
-    } catch (err) {
-      llmErrorDetail = err?.response?.data?.detail || '';
-      replyText = '';
+    if (!replyText) {
+      try {
+        const llm = await liveTrackingApi.guruAsk(
+          question,
+          candidateRoutes,
+          userAddress || 'Unknown'
+        );
+        replyText = llm?.answer || '';
+      } catch (err) {
+        llmErrorDetail = err?.response?.data?.detail || '';
+        replyText = '';
+      }
     }
 
     if (!replyText) {
@@ -1039,6 +1156,8 @@ function LiveTrackingPage() {
       const localReply = buildGuruReply(question);
       replyText = llmErrorDetail ? `LLM is not active right now (${llmErrorDetail}).\n\n${localReply}` : localReply;
     }
+
+    replyText = normalizeGuruReply(replyText);
 
     const guruMsg = {
       id: now + 1,

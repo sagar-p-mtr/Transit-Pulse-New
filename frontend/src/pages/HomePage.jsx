@@ -1,6 +1,10 @@
 import { FaBus, FaRoute, FaUsers } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+
+const HOME_VISITOR_COUNT_KEY = 'transit_pulse_home_visitor_count';
+const countedVisitKeys = new Set();
 
 const stats = [
   { icon: <FaBus />, value: '60', label: 'Buses Tracked' },
@@ -10,6 +14,25 @@ const stats = [
 
 function HomePage() {
   const [showManual, setShowManual] = useState(false);
+  const [visitorCount, setVisitorCount] = useState(0);
+  const location = useLocation();
+
+  useEffect(() => {
+    const storedCount = Number.parseInt(localStorage.getItem(HOME_VISITOR_COUNT_KEY) || '0', 10);
+    const safeCount = Number.isFinite(storedCount) && storedCount > 0 ? storedCount : 0;
+
+    const visitKey = location.key || `${location.pathname}-default`;
+    if (countedVisitKeys.has(visitKey)) {
+      setVisitorCount(safeCount);
+      return;
+    }
+
+    const nextCount = safeCount + 1;
+
+    localStorage.setItem(HOME_VISITOR_COUNT_KEY, String(nextCount));
+    setVisitorCount(nextCount);
+    countedVisitKeys.add(visitKey);
+  }, [location.key, location.pathname]);
 
   return (
     <main className="home-page">
@@ -92,6 +115,11 @@ function HomePage() {
           </div>
         </div>
       )}
+
+      <div className="visitor-counter" aria-live="polite">
+        <span className="visitor-label">Visitors</span>
+        <strong className="visitor-value">{visitorCount}</strong>
+      </div>
     </main>
   );
 }
