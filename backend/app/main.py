@@ -43,6 +43,11 @@ def health():
     return {"status": "ok"}
 
 
+@api.get("/")
+def root():
+    return {"status": "ok", "service": "Transit Pulse API"}
+
+
 api.include_router(live_tracking_router)
 api.include_router(crowd_router)
 api.include_router(bus_router)

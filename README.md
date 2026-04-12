@@ -48,7 +48,7 @@ Transit Pulse/
 - Socket.IO integration for real-time bus updates
 - MySQL database with SQLAlchemy models
 - Google Geocoding API integration for user location address lookup
-- TensorFlow + OpenCV crowd occupancy prediction API
+- Lightweight crowd occupancy estimation API
 - Bus Guru backend prompt tuning for concise, plain-text, transit-focused answers
 - ETA calculation tuned for realistic values (next-stop ETA bounded to 20 minutes max)
 
@@ -89,8 +89,7 @@ SOURCE backend/sql/seed.sql;
 ## ML Module
 
 - File: `backend/app/ml/crowd_model.py`
-- Uses OpenCV for image feature extraction (edge density + brightness)
-- Uses TensorFlow model to predict crowd occupancy percentage
+- Uses a lightweight heuristic based on image byte patterns to estimate crowd occupancy percentage
 - API endpoint: `POST /api/ml/predict-crowd`
 
 ## Frontend (React)
